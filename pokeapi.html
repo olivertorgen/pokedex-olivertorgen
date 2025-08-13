@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Pokédex Retro con Gráfico</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Estilos generales y retro de Pokédex */
+        body {
+            font-family: 'Press Start 2P', cursive; /* Fuente retro */
+            background-color: #e0e0e0; /* Gris claro para el "plástico" */
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-x: hidden; /* Evitar scroll horizontal */
+        }
+
+        .pokedex-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 30px; /* Espacio entre la Pokédex y el gráfico */
+            align-items: center;
+            max-width: 900px; /* Ancho máximo para el contenedor principal */
+            width: 100%;
+        }
+
+        .pokedex-container {
+            background-color: #dc0a2d; /* Rojo clásico de la Pokédex */
+            border: 8px solid #333;
+            border-radius: 20px;
+            box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.4); /* Sombra para darle profundidad */
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            max-width: 500px;
+            width: 90%;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .pokedex-button-large {
+            width: 60px;
+            height: 60px;
+            background-color: #4CAF50; /* Verde brillante */
+            border-radius: 50%;
+            border: 3px solid #222;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
+            cursor: pointer;
+            position: absolute;
+            top: 20px;
+            left: 20px;
+        }
+
+        .pokedex-screen {
+            background-color: #a0a0a0; /* Gris oscuro para la pantalla */
+            border: 5px solid #222;
+            border-radius: 10px;
+            width: 90%;
+            aspect-ratio: 4/3; /* Proporción de pantalla clásica */
+            display: flex;
+            flex-direction: column; /* Para centrar el texto y la imagen */
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2em;
+            color: #00ff00; /* Texto verde pixelado */
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+            overflow: hidden;
+            position: relative;
+            box-sizing: border-box;
+            padding: 10px; /* Pequeño padding dentro de la pantalla */
+        }
+
+        .pokedex-screen #pokemon-image {
+            max-width: 90%;
+            max-height: 80%;
+            image-rendering: pixelated; /* Crucial para el estilo retro */
+            display: block; /* Asegura que la imagen se muestre como bloque */
+            margin: auto; /* Centra la imagen */
+        }
+
+        .pokedex-screen #pokemon-data-display {
+            font-size: 0.8em;
+            text-align: center;
+            margin-top: 5px;
+            color: #333; /* Color oscuro para los datos */
+            background-color: rgba(0, 255, 0, 0.1); /* Ligero fondo verde para los datos */
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .pokedex-controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .pokedex-small-button {
+            width: 30px;
+            height: 30px;
+            background-color: #333;
+            border-radius: 50%;
+            border: 2px solid #555;
+            cursor: pointer;
+        }
+
+        .pokedex-small-button.blue {
+            background-color: #007bff;
+        }
+
+        .pokedex-small-button.yellow {
+            background-color: #ffc107;
+        }
+
+        .pokedex-speaker {
+            width: 50px;
+            height: 10px;
+            background-color: #222;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        /* Estilos para el selector personalizado */
+        .custom-dropdown {
+            position: relative;
+            width: 280px; /* Ajusta según necesites */
+            border: 2px solid #333;
+            border-radius: 5px;
+            background-color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            margin-bottom: 20px;
+            z-index: 10;
+        }
+
+        .dropdown-header {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            cursor: pointer;
+            background-color: #eee;
+            border-bottom: 1px solid #ccc;
+            user-select: none;
+            font-size: 14px; /* Ajustar tamaño de fuente */
+        }
+
+        .dropdown-header .pokemon-icon {
+            width: 32px;
+            height: 32px;
+            margin-right: 10px;
+            image-rendering: pixelated;
+        }
+
+        .dropdown-header span {
+            flex-grow: 1;
+            text-align: left;
+        }
+
+        .dropdown-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 250px; /* Para scroll si hay muchos Pokémon */
+            overflow-y: auto;
+            border-top: 1px solid #ccc;
+            display: none;
+            position: absolute;
+            width: 100%;
+            background-color: #fff;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            border-bottom-left-radius: 5px;
+            border-bottom-right-radius: 5px;
+        }
+
+        .dropdown-list.show {
+            display: block;
+        }
+
+        .dropdown-list li {
+            display: flex;
+            align-items: center;
+            padding: 8px 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            font-size: 12px; /* Ajustar tamaño de fuente para ítems */
+        }
+
+        .dropdown-list li:hover {
+            background-color: #f0f0f0;
+        }
+
+        .dropdown-list li img {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            image-rendering: pixelated;
+        }
+
+        /* Estilos del gráfico de dona */
+        #graficoDona {
+            max-width: 450px; /* Ajusta el tamaño del gráfico */
+            max-height: 450px;
+            background-color: #fff; /* Fondo blanco para el gráfico */
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            font-family: 'Press Start 2P', cursive;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        /* Media Queries para pantallas más pequeñas */
+        @media (max-width: 768px) {
+            .pokedex-wrapper {
+                flex-direction: column;
+                gap: 20px;
+            }
+            .pokedex-container {
+                padding: 20px;
+            }
+            .pokedex-button-large {
+                width: 40px;
+                height: 40px;
+                top: 15px;
+                left: 15px;
+            }
+            #graficoDona {
+                max-width: 300px;
+                max-height: 300px;
+            }
+            .custom-dropdown {
+                width: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="pokedex-wrapper">
+        <div class="pokedex-container">
+            <div class="pokedex-button-large"></div>
+            <div class="pokedex-screen" id="pokemon-display">
+                <img src="" alt="Pokémon" id="pokemon-image" style="display: none;">
+                <p id="initial-message">¡Selecciona un Pokémon!</p>
+                <div id="pokemon-data-display" style="display: none;">
+                    <p><strong>Tipo(s):</strong> <span id="pokemon-types"></span></p>
+                    <p><strong>Peso:</strong> <span id="pokemon-weight"></span> kg</p>
+                    <p><strong>Altura:</strong> <span id="pokemon-height"></span> m</p>
+                </div>
+            </div>
+
+            <h2>🔽 Elegí un Pokémon</h2>
+            <div class="custom-dropdown">
+                <div class="dropdown-header" id="selected-pokemon-header">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Pikachu" class="pokemon-icon">
+                    <span>Pikachu</span>
+                </div>
+                <ul class="dropdown-list" id="pokemon-list">
+                    </ul>
+            </div>
+
+            <div class="pokedex-controls">
+                <div class="pokedex-small-button blue"></div>
+                <div class="pokedex-small-button yellow"></div>
+            </div>
+            <div class="pokedex-speaker"></div>
+        </div>
+
+        <div>
+            <h2>🌀 Distribución de tipos (Primeros 50 Pokémon)</h2>
+            <canvas id="graficoDona"></canvas>
+        </div>
+    </div>
+
+    <script>
+       document.addEventListener('DOMContentLoaded', () => {
+    // --- Elementos del DOM ---
+    const ctx = document.getElementById('graficoDona').getContext('2d');
+    const tipoContador = {};
+    const colores = [
+        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+        '#FF9F40', '#C9CBCF', '#8BC34A', '#00BCD4', '#E91E63',
+        '#9C27B0', '#FF5722', '#3F51B5', '#CDDC39', '#607D8B', '#795548', '#FFEB3B', '#FFC107' // Añadir más colores si es necesario
+    ];
+
+    // Elementos del selector personalizado
+    const dropdownHeader = document.getElementById('selected-pokemon-header');
+    const pokemonList = document.getElementById('pokemon-list');
+    const customDropdown = document.querySelector('.custom-dropdown');
+
+    // Elementos de la pantalla de la Pokédex
+    const pokemonImageDisplay = document.getElementById('pokemon-image');
+    const initialMessage = document.getElementById('initial-message');
+    const pokemonDataDisplay = document.getElementById('pokemon-data-display');
+    const pokemonTypesSpan = document.getElementById('pokemon-types');
+    const pokemonWeightSpan = document.getElementById('pokemon-weight');
+    const pokemonHeightSpan = document.getElementById('pokemon-height');
+
+    let doughnutChart = null; // Variable para almacenar la instancia del gráfico
+
+    // --- Funciones Asíncronas ---
+
+    // Función para obtener los Pokémon y poblar el selector y el gráfico
+    async function obtenerPokemonesYGrafico() {
+        try {
+            for (let i = 1; i <= 50; i++) { // Carga los primeros 50 Pokémon
+                const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${i}`);
+                const data = await response.json();
+
+                // 1. Contar tipos para el gráfico de dona
+                // Si el Pokémon tiene dos tipos, contamos ambos
+                data.types.forEach(typeInfo => {
+                    const tipoName = typeInfo.type.name;
+                    tipoContador[tipoName] = (tipoContador[tipoName] || 0) + 1;
+                });
+
+                // 2. Agregar al selector personalizado
+                const listItem = document.createElement('li');
+                listItem.dataset.name = data.name;
+                listItem.dataset.id = data.id;
+
+                const pokemonImage = document.createElement('img');
+                pokemonImage.src = data.sprites.front_default; // Sprite para el selector
+                pokemonImage.alt = data.name;
+
+                const pokemonNameSpan = document.createElement('span');
+                pokemonNameSpan.textContent = data.name.charAt(0).toUpperCase() + data.name.slice(1);
+
+                listItem.appendChild(pokemonImage);
+                listItem.appendChild(pokemonNameSpan);
+                pokemonList.appendChild(listItem);
+
+                // Event listener para cada ítem del selector
+                listItem.addEventListener('click', () => {
+                    // Actualizar el header del dropdown
+                    dropdownHeader.querySelector('.pokemon-icon').src = data.sprites.front_default;
+                    dropdownHeader.querySelector('span').textContent = data.name.charAt(0).toUpperCase() + data.name.slice(1);
+                    pokemonList.classList.remove('show');
+
+                    // Actualizar la pantalla de la Pokédex
+                    initialMessage.style.display = 'none';
+                    pokemonDataDisplay.style.display = 'block';
+                    pokemonImageDisplay.style.display = 'block';
+
+                    pokemonImageDisplay.src = data.sprites.other['official-artwork'].front_default || data.sprites.front_default;
+                    pokemonImageDisplay.alt = data.name;
+
+                    pokemonTypesSpan.textContent = data.types.map(t => t.type.name.charAt(0).toUpperCase() + t.type.name.slice(1)).join(', ');
+                    pokemonWeightSpan.textContent = (data.weight / 10).toFixed(1); // Peso en kg
+                    pokemonHeightSpan.textContent = (data.height / 10).toFixed(1); // Altura en metros
+                });
+            }
+
+            // Crear o actualizar el gráfico de dona una vez que todos los datos estén cargados
+            crearOActualizarGrafico();
+
+            // Seleccionar el primer Pokémon por defecto si lo deseas
+            if (pokemonList.children.length > 0) {
+                pokemonList.children[0].click(); // Simula un clic en el primer elemento
+            }
+
+        } catch (error) {
+            console.error('Error al cargar los Pokémon o generar el gráfico:', error);
+            initialMessage.textContent = 'Error al cargar los datos de Pokémon.';
+        }
+    }
+
+    // Función para crear o actualizar el gráfico de dona
+    function crearOActualizarGrafico() {
+        const etiquetas = Object.keys(tipoContador);
+        const valores = Object.values(tipoContador);
+
+        if (doughnutChart) {
+            doughnutChart.destroy(); // Destruye la instancia anterior si existe
+        }
+
+        doughnutChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: etiquetas,
+                datasets: [{
+                    label: 'Cantidad de Pokémon',
+                    data: valores,
+                    backgroundColor: colores.slice(0, etiquetas.length), // Asegura que haya suficientes colores
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            color: '#333',
+                            font: {
+                                size: 12, // Ajusta el tamaño de la fuente de la leyenda
+                                family: 'Press Start 2P'
+                            }
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Distribución de Tipos de Pokémon (Primeros 50)',
+                        color: '#333',
+                        font: {
+                            size: 16, // Ajusta el tamaño del título
+                            family: 'Press Start 2P'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // --- Event Listeners ---
+
+    // Toggle para el selector personalizado
+    dropdownHeader.addEventListener('click', () => {
+        pokemonList.classList.toggle('show');
+    });
+
+    // Cerrar el dropdown si se hace clic fuera
+    window.addEventListener('click', (event) => {
+        if (!customDropdown.contains(event.target)) {
+            pokemonList.classList.remove('show');
+        }
+    });
+
+    // --- Iniciar la carga de datos ---
+    obtenerPokemonesYGrafico();
+});
+    </script>
+</body>
+</html>
